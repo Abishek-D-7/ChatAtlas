@@ -199,12 +199,41 @@
       return `gemini:${loc.pathname}`;
     },
     getTurns() {
+      // Primary: pair inside each Gemini conversation turn container
+      const containers = Array.from(document.querySelectorAll('.conversation-container'));
+      if (containers.length > 0) {
+        const turns = [];
+        for (const box of containers) {
+          const questionEl =
+            box.querySelector('user-query, .user-query-container, [data-test-id="user-query"]');
+          const responseEl =
+            box.querySelector(
+              'model-response, response-container, .model-response-container, .response-container, message-content, .markdown-main-panel'
+            );
+          if (!questionEl) continue;
+          const questionText = normalizeText(questionEl, 500);
+          if (!questionText) continue;
+          turns.push({
+            id: makeTurnId(turns.length, questionText, box),
+            index: turns.length,
+            questionEl,
+            responseEl: responseEl || null,
+            questionText,
+            responseText: responseEl ? normalizeText(responseEl, 6000) : ''
+          });
+        }
+        if (turns.length > 0) return turns;
+      }
+
+      // Fallback: flat DOM scan in document order
       const userEls = Array.from(
         document.querySelectorAll('user-query, .user-query-container, [data-test-id="user-query"]')
       ).filter((el, idx, arr) => !arr.some((other) => other !== el && other.contains(el)));
 
       const assistantEls = Array.from(
-        document.querySelectorAll('model-response, .model-response-container, message-content')
+        document.querySelectorAll(
+          'model-response, response-container, .model-response-container, .response-container, message-content, .markdown-main-panel, [data-message-author-role="model"]'
+        )
       ).filter((el, idx, arr) => !arr.some((other) => other !== el && other.contains(el)));
 
       if (userEls.length > 0) {
@@ -240,9 +269,30 @@
     return ADAPTERS.find((a) => a.match(loc)) || GenericAdapter;
   }
 
+  function extractCodeBlocks(el) {
+    if (!el) return [];
+    const pres = Array.from(el.querySelectorAll('pre'));
+    return pres
+      .map((pre, i) => {
+        const codeEl = pre.querySelector('code') || pre;
+        const langMatch = (codeEl.className || '').match(/language-([a-zA-Z0-9_+#-]+)/);
+        const raw = (codeEl.innerText || codeEl.textContent || '').trim();
+        if (!raw) return null;
+        return {
+          index: i,
+          lang: langMatch ? langMatch[1] : 'code',
+          text: raw,
+          lines: raw.split('\n').length,
+          el: pre
+        };
+      })
+      .filter(Boolean);
+  }
+
   window.ChatAtlasAdapters = {
     detectAdapter,
     getScrollContainer,
-    normalizeText
+    normalizeText,
+    extractCodeBlocks
   };
 })();

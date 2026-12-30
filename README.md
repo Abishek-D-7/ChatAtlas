@@ -2,14 +2,20 @@
 
 A local, privacy-first Chrome Extension (Manifest V3) for navigating long AI conversations on **ChatGPT**, **Claude**, and **Gemini**—with zero API calls, zero external requests, and no build step required.
 
-## Features (v0.1.0)
+## Features (v0.2.0)
 
 - **Conversation Navigator**: Automatically lists every question in a clean Shadow DOM sidebar with live active-turn tracking as you scroll.
 - **Instant Navigation**: Click any question to jump straight to its response with a brief highlight ring.
-- **Collapsible Responses**: Inline collapse/expand bar above each assistant response (with word count), plus **Collapse all / Expand all** in the sidebar.
+- **Collapsible Responses**: Inline collapse/expand bar above each assistant response (with word & code-block counts), plus **Collapse all / Expand all** in the sidebar.
+- **Smart Auto-Collapse**: Settings panel (`⚙`) toggles for auto-collapsing long responses (>400 words) and collapsing previous answers when you ask a new question.
 - **Back & Forward History**: Return to your previous reading position after jumping around (`←` / `→` buttons or `Alt+[` / `Alt+]`).
-- **Search**: Live filter across both questions and response text, with highlighted match snippets.
-- **Bookmarks**: Save important turns from the sidebar or inline response bar, filter by **Saved**, persisted locally in `chrome.storage.local`.
+- **Search & In-Page Highlighting**: Live filter across questions, answers, labels, and notes with non-destructive CSS Custom Highlight API highlighting inside the chat page and **Prev / Next match** (`↑` / `↓`) controls.
+- **Code-Block Jump & Copy**: `</>` badge on turns containing code blocks—expand to jump straight to or copy any snippet with language and line count.
+- **Reading Progress & Length Bars**: Thin scroll progress bar under the header plus word-count pills and proportional length bars on each item.
+- **Custom Labels, Notes & Section Dividers**: Click `✎` on any turn to give it a short custom title, attach a note, or insert a chapter divider above it (all saved locally).
+- **Bookmarks**: Save important turns from the sidebar or inline response bar and filter by **Saved**.
+- **Export**: One-click local download to **Markdown** (full chat or bookmarked turns only) or **JSON** from the Settings panel (`⚙`).
+- **Resizable & Dockable Sidebar**: Drag the inner edge to resize (260px–540px) or click `⇄` to dock left or right.
 - **Automatic Updates**: Debounced `MutationObserver` + SPA route watcher detects new messages, streaming updates, and conversation switches without refreshing.
 - **Light / Dark Theme**: Follows your system theme by default with a manual Auto / Light / Dark toggle (`◐`).
 

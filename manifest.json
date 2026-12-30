@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ChatAtlas",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A local, privacy-first conversation navigator for AI chats. List questions, jump instantly, collapse long answers, search, bookmark, and navigate reading history.",
   "permissions": [
     "storage",
