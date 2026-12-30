@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ChatAtlas</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="card">
+      <div class="top">
+        <div class="logo">A</div>
+        <div>
+          <h1>ChatAtlas</h1>
+          <p class="subtitle" id="site-label">Checking active tab…</p>
+        </div>
+      </div>
+
+      <div class="stats" id="stats-row" hidden>
+        <div class="stat">
+          <span class="stat-val" id="q-count">0</span>
+          <span class="stat-label">Questions</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val" id="b-count">0</span>
+          <span class="stat-label">Bookmarks</span>
+        </div>
+      </div>
+
+      <p class="note" id="note-text" hidden>
+        Open a conversation on <strong>ChatGPT</strong>, <strong>Claude</strong>, or <strong>Gemini</strong> to use ChatAtlas.
+      </p>
+
+      <button class="primary-btn" id="toggle-btn" disabled>Toggle Sidebar</button>
+
+      <div class="shortcuts">
+        <div><kbd>Alt</kbd>+<kbd>A</kbd> Toggle sidebar</div>
+        <div><kbd>Alt</kbd>+<kbd>/</kbd> Search chat</div>
+        <div><kbd>Alt</kbd>+<kbd>[</kbd> / <kbd>]</kbd> Back &amp; Forward</div>
+      </div>
+
+      <div class="privacy">
+        <span class="dot"></span>
+        100% local · No API calls · Private
+      </div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
