@@ -118,37 +118,79 @@
       return `chatgpt:${loc.pathname}`;
     },
     getTurns() {
-      // Primary: explicit message-author-role markers
-      let userEls = Array.from(document.querySelectorAll('[data-message-author-role="user"]'));
-      let assistantEls = Array.from(document.querySelectorAll('[data-message-author-role="assistant"]'));
+      // Strategy 1: explicit data-message-author-role markers
+      const userEls = Array.from(
+        document.querySelectorAll('[data-message-author-role="user"]')
+      ).filter((el, _, arr) => !arr.some((other) => other !== el && other.contains(el)));
+      const assistantEls = Array.from(
+        document.querySelectorAll('[data-message-author-role="assistant"]')
+      ).filter((el, _, arr) => !arr.some((other) => other !== el && other.contains(el)));
 
       if (userEls.length > 0) {
         return pairSequentialMessages(userEls, assistantEls);
       }
 
-      // Fallback: conversation turn articles
-      const articles = Array.from(document.querySelectorAll('article[data-testid^="conversation-turn-"]'));
-      const turns = [];
-      for (let i = 0; i < articles.length; i++) {
-        const art = articles[i];
-        const isUser = art.querySelector('[data-message-author-role="user"]') || (i % 2 === 0);
-        if (isUser) {
-          const text = normalizeText(art, 500);
-          if (!text) continue;
-          turns.push({
-            id: makeTurnId(turns.length, text, art),
-            index: turns.length,
-            questionEl: art,
-            responseEl: null,
-            questionText: text,
-            responseText: ''
-          });
-        } else if (turns.length > 0 && !turns[turns.length - 1].responseEl) {
-          turns[turns.length - 1].responseEl = art;
-          turns[turns.length - 1].responseText = normalizeText(art, 6000);
-        }
+      // Strategy 2: data-turn="user" / data-turn="assistant" (newer ChatGPT markup)
+      const turnUsers = Array.from(document.querySelectorAll('[data-turn="user"]'));
+      const turnAssistants = Array.from(document.querySelectorAll('[data-turn="assistant"]'));
+      if (turnUsers.length > 0) {
+        return pairSequentialMessages(turnUsers, turnAssistants);
       }
-      return turns;
+
+      // Strategy 3: conversation turn articles or sections
+      const articles = Array.from(
+        document.querySelectorAll(
+          'article[data-testid^="conversation-turn-"], section[data-testid^="conversation-turn-"], [data-testid^="conversation-turn-"]'
+        )
+      ).filter((el, _, arr) => !arr.some((other) => other !== el && other.contains(el)));
+
+      if (articles.length > 0) {
+        const turns = [];
+        for (let i = 0; i < articles.length; i++) {
+          const art = articles[i];
+          const srHeading = (art.querySelector('h4, h5, h6')?.textContent || '').toLowerCase();
+          const hasUserAttr = Boolean(
+            art.querySelector('[data-message-author-role="user"], [data-turn="user"]') ||
+              art.getAttribute('data-turn') === 'user' ||
+              srHeading.includes('you said')
+          );
+          const hasAssistantAttr = Boolean(
+            art.querySelector('[data-message-author-role="assistant"], [data-turn="assistant"], .markdown') ||
+              art.getAttribute('data-turn') === 'assistant' ||
+              srHeading.includes('chatgpt said')
+          );
+          const isUser = hasUserAttr || (!hasAssistantAttr && i % 2 === 0);
+
+          if (isUser) {
+            const qNode =
+              art.querySelector('.whitespace-pre-wrap, [data-message-author-role="user"]') || art;
+            const text = normalizeText(qNode, 500);
+            if (!text) continue;
+            turns.push({
+              id: makeTurnId(turns.length, text, art),
+              index: turns.length,
+              questionEl: art,
+              responseEl: null,
+              questionText: text,
+              responseText: ''
+            });
+          } else if (turns.length > 0 && !turns[turns.length - 1].responseEl) {
+            turns[turns.length - 1].responseEl = art;
+            turns[turns.length - 1].responseText = normalizeText(art, 6000);
+          }
+        }
+        if (turns.length > 0) return turns;
+      }
+
+      // Strategy 4: fallback on user bubble / markdown prose inside <main>
+      const main = document.querySelector('main') || document.body;
+      const bubbleUsers = Array.from(main.querySelectorAll('.user-message-bubble-color, [class*="user-message"]'));
+      const mdResponses = Array.from(main.querySelectorAll('.markdown'));
+      if (bubbleUsers.length > 0) {
+        return pairSequentialMessages(bubbleUsers, mdResponses);
+      }
+
+      return [];
     }
   };
 
@@ -207,9 +249,14 @@
           const questionEl =
             box.querySelector('user-query, .user-query-container, [data-test-id="user-query"]');
           const responseEl =
-            box.querySelector(
-              'model-response, response-container, .model-response-container, .response-container, message-content, .markdown-main-panel'
-            );
+            box.querySelector('model-response') ||
+            box.querySelector('response-container') ||
+            box.querySelector('.model-response-container, .response-container') ||
+            box.querySelector('message-content, .markdown-main-panel') ||
+            (box.nextElementSibling &&
+            box.nextElementSibling.matches?.('model-response, response-container, .model-response-container')
+              ? box.nextElementSibling
+              : null);
           if (!questionEl) continue;
           const questionText = normalizeText(questionEl, 500);
           if (!questionText) continue;

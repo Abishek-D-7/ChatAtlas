@@ -1397,17 +1397,36 @@
     return text.trim().split(/\s+/).filter(Boolean).length;
   }
 
+  function setElementCollapsed(el, collapsed) {
+    if (!el) return;
+    el.classList.toggle('chatatlas-collapsed-target', collapsed);
+    if (collapsed) {
+      if (!el.hasAttribute('data-chatatlas-prev-display')) {
+        el.setAttribute('data-chatatlas-prev-display', el.style.display || '');
+      }
+      el.style.setProperty('display', 'none', 'important');
+    } else if (el.hasAttribute('data-chatatlas-prev-display')) {
+      const prev = el.getAttribute('data-chatatlas-prev-display');
+      el.removeAttribute('data-chatatlas-prev-display');
+      if (prev) el.style.display = prev;
+      else el.style.removeProperty('display');
+    }
+  }
+
   function toggleCollapseTurn(turnId, forceState) {
     const turn = state.turns.find((t) => t.id === turnId);
-    if (!turn || !turn.responseEl) return;
+    if (!turn || !turn.responseEl) {
+      setStatus('No response element matched for this turn');
+      return;
+    }
     const shouldCollapse =
       typeof forceState === 'boolean' ? forceState : !state.collapsedIds.has(turnId);
     if (shouldCollapse) {
       state.collapsedIds.add(turnId);
-      turn.responseEl.classList.add('chatatlas-collapsed-target');
+      setElementCollapsed(turn.responseEl, true);
     } else {
       state.collapsedIds.delete(turnId);
-      turn.responseEl.classList.remove('chatatlas-collapsed-target');
+      setElementCollapsed(turn.responseEl, false);
     }
     syncInlineBars();
     updateCollapseAllLabel();
@@ -1417,23 +1436,27 @@
   function toggleCollapseAll() {
     const collapsible = state.turns.filter((t) => t.responseEl);
     if (collapsible.length === 0) {
-      setStatus('No responses detected to collapse');
+      setStatus(`0 responses matched on ${adapter.name}`);
       return;
     }
     const allCollapsed = collapsible.every((t) => state.collapsedIds.has(t.id));
     for (const turn of collapsible) {
       if (allCollapsed) {
         state.collapsedIds.delete(turn.id);
-        turn.responseEl.classList.remove('chatatlas-collapsed-target');
+        setElementCollapsed(turn.responseEl, false);
       } else {
         state.collapsedIds.add(turn.id);
-        turn.responseEl.classList.add('chatatlas-collapsed-target');
+        setElementCollapsed(turn.responseEl, true);
       }
     }
     syncInlineBars();
     updateCollapseAllLabel();
     renderList();
-    setStatus(allCollapsed ? 'All expanded' : 'All collapsed');
+    setStatus(
+      allCollapsed
+        ? `Expanded ${collapsible.length} ${collapsible.length === 1 ? 'response' : 'responses'}`
+        : `Collapsed ${collapsible.length} ${collapsible.length === 1 ? 'response' : 'responses'}`
+    );
   }
 
   function applyAutoCollapse(isNewTurnAdded) {
@@ -1504,7 +1527,7 @@
       if (words > 0) metaParts.push(`${words} words`);
       if (codeCount > 0) metaParts.push(`${codeCount} code`);
       bar.querySelector('.chatatlas-meta').textContent = metaParts.join(' · ');
-      turn.responseEl.classList.toggle('chatatlas-collapsed-target', isCollapsed);
+      setElementCollapsed(turn.responseEl, isCollapsed);
     }
   }
 
@@ -1703,8 +1726,12 @@
 
   function renderHeaderCounts() {
     const count = state.turns.length;
+    const respCount = state.turns.filter((t) => t.responseEl).length;
     ui.fabCount.textContent = String(count);
-    ui.adapterLabel.textContent = `${adapter.name} · ${count} ${count === 1 ? 'question' : 'questions'}`;
+    ui.adapterLabel.textContent =
+      count > 0
+        ? `${adapter.name} · ${count} Q / ${respCount} A`
+        : `${adapter.name} · 0 questions`;
   }
 
   function renderList() {
